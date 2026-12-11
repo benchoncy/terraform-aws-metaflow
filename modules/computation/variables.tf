@@ -42,6 +42,28 @@ variable "compute_environment_allocation_strategy" {
   description = "Allocation strategy for Batch Compute environment (BEST_FIT, BEST_FIT_PROGRESSIVE, SPOT_CAPACITY_OPTIMIZED)"
 }
 
+variable "capacity_reservation_id" {
+  type        = string
+  default     = null
+  description = "The ID of the EC2 Capacity Reservation or Capacity Block to target"
+}
+
+variable "capacity_reservation_resource_group_arn" {
+  type        = string
+  default     = null
+  description = "The ARN of the EC2 Capacity Reservation resource group to target"
+}
+
+variable "capacity_reservation_market_type" {
+  type        = string
+  default     = null
+  description = "EC2 launch template market type for the reservation, such as 'capacity-block'"
+  validation {
+    condition     = var.capacity_reservation_market_type == null || contains(["capacity-block", "interruptible-capacity-reservation"], var.capacity_reservation_market_type)
+    error_message = "capacity_reservation_market_type must be null, 'capacity-block', or 'interruptible-capacity-reservation'."
+  }
+}
+
 variable "iam_partition" {
   type        = string
   default     = "aws"
@@ -75,7 +97,8 @@ variable "subnet1_id" {
 
 variable "subnet2_id" {
   type        = string
-  description = "The second private subnet used for redundancy"
+  default     = null
+  description = "The second private subnet used for redundancy; omit when a reservation requires a single subnet"
 }
 
 variable "launch_template_http_endpoint" {

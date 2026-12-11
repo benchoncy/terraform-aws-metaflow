@@ -19,4 +19,16 @@ locals {
   ecs_instance_role_name = "${var.resource_prefix}ecs-iam-role${var.resource_suffix}"
 
   enable_fargate_on_batch = var.batch_type == "fargate"
+
+  compute_environment_subnets = compact([
+    var.subnet1_id,
+    var.subnet2_id,
+  ])
+
+  capacity_reservation_target_count = length(compact([
+    var.capacity_reservation_id,
+    var.capacity_reservation_resource_group_arn,
+  ]))
+
+  capacity_reservation_configured = local.capacity_reservation_target_count > 0
 }

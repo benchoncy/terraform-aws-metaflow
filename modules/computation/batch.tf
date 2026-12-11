@@ -53,10 +53,7 @@ resource "aws_batch_compute_environment" "this" {
     ], var.compute_environment_additional_security_group_ids)
 
     # Which subnet to launch the instances into.
-    subnets = [
-      var.subnet1_id,
-      var.subnet2_id
-    ]
+    subnets = local.compute_environment_subnets
 
     # Type of instance Amazon EC2 for on-demand. Can use "SPOT" to use unused instances at discount if available
     type = local.enable_fargate_on_batch ? "FARGATE" : "EC2"
@@ -72,6 +69,26 @@ resource "aws_batch_compute_environment" "this" {
     create_before_destroy = true
     # To ensure terraform redeploys do not silently overwrite an up to date desired_vcpus that metaflow may modify
     ignore_changes = [compute_resources.0.desired_vcpus]
+
+    precondition {
+      condition     = local.capacity_reservation_target_count <= 1
+      error_message = "Set only one of capacity_reservation_id or capacity_reservation_resource_group_arn."
+    }
+
+    precondition {
+      condition     = !local.capacity_reservation_configured || length(local.compute_environment_subnets) == 1
+      error_message = "A capacity reservation requires exactly one configured subnet."
+    }
+
+    precondition {
+      condition     = !local.capacity_reservation_configured || !local.enable_fargate_on_batch
+      error_message = "Capacity reservations are supported only for EC2 Batch compute environments."
+    }
+
+    precondition {
+      condition     = var.capacity_reservation_market_type == null || local.capacity_reservation_configured
+      error_message = "capacity_reservation_market_type requires capacity_reservation_id or capacity_reservation_resource_group_arn."
+    }
   }
 }
 

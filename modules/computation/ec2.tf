@@ -18,6 +18,27 @@ resource "aws_launch_template" "cpu" {
   # Null image_id allows AWS Batch to decide.
   image_id = var.launch_template_image_id
 
+  dynamic "instance_market_options" {
+    for_each = var.capacity_reservation_market_type == null ? [] : [var.capacity_reservation_market_type]
+
+    content {
+      market_type = instance_market_options.value
+    }
+  }
+
+  dynamic "capacity_reservation_specification" {
+    for_each = local.capacity_reservation_configured ? [1] : []
+
+    content {
+      capacity_reservation_preference = "capacity-reservations-only"
+
+      capacity_reservation_target {
+        capacity_reservation_id                 = var.capacity_reservation_id
+        capacity_reservation_resource_group_arn = var.capacity_reservation_resource_group_arn
+      }
+    }
+  }
+
   block_device_mappings {
     device_name = "/dev/xvda"
 
